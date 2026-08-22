@@ -2,7 +2,7 @@ import requests
 
 
 class TMDbClient:
-    base_url: str = "https://api.themoviedb.org/3"
+    BASE_URL: str = "https://api.themoviedb.org/3"
 
     def __init__(self, READ_ACCESS_TOKEN):
         self.TMDB_READ_ACCESS_TOKEN = READ_ACCESS_TOKEN
@@ -21,12 +21,21 @@ class TMDbClient:
             "year": year,
         }
         response = requests.get(
-            url=f"{self.base_url}/search/movie", params=params, headers=self.headers
+            url=f"{self.BASE_URL}/search/movie", params=params, headers=self.headers
         )
         response.raise_for_status()
         results = response.json()["results"]
         if not results:
             return None
-        return results[0]
+        return results[0]["id"]
 
-    def get_movie(self, title, year): ...
+    def get_movie_details(self, movie_id: int) -> dict:
+        response = requests.get(
+            f"{self.BASE_URL}/movie/{movie_id}",
+            params={
+                "append_to_response": "credits",
+            },
+            headers=self.headers,
+        )
+        response.raise_for_status()
+        return response.json()
