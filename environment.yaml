@@ -1,0 +1,10 @@
+name: movie-analytics
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      - -e .
