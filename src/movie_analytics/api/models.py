@@ -1,11 +1,5 @@
-import os
-
-import requests
-from dotenv import load_dotenv
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_pascal
-
-from log import logger
 
 
 class APIResponse(BaseModel):
@@ -60,45 +54,3 @@ class Movie(APIResponse):
     type: str
 
     response: str
-
-
-class APIClient:
-    def __init__(self, api_key: str, base_url: str):
-        self.api_key = api_key
-        self.base_url = base_url
-
-    def __enter__(self):
-        if self.api_key is None or self.base_url is None:
-            raise AttributeError("envs not configured")
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        pass
-
-    def get_by_imdb_id(
-        self,
-        imdb_id: str,
-    ) -> Movie | None:
-        resp: requests.Response = requests.get(
-            f"{self.base_url}/",
-            params={
-                "apikey": self.api_key,
-                "i": imdb_id,
-            },
-        )
-        try:
-            movie = Movie.model_validate(resp.json())
-            logger.info(movie)
-            return movie
-        except ValidationError as err:
-            logger.error(err)
-            return None
-
-
-if __name__ == "__main__":
-    load_dotenv(verbose=True)
-    api_key = os.getenv("API_KEY")
-    base_url = os.getenv("BASE_URL")
-    with APIClient(api_key, base_url) as client:
-        mov = client.get_by_imdb_id("tt4925292")
-        print(mov)
