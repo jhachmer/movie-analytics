@@ -1,12 +1,11 @@
 import os
-from logging import getLogger
 
 import requests
 from dotenv import load_dotenv
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_pascal
 
-logger = getLogger(__name__)
+from log import logger
 
 
 class APIResponse(BaseModel):
@@ -32,7 +31,7 @@ class Rating(APIResponse):
                 raise NotImplementedError
 
 
-class MediaResponse(APIResponse):
+class Movie(APIResponse):
     title: str
     year: str
     rated: str
@@ -79,7 +78,7 @@ class APIClient:
     def get_by_imdb_id(
         self,
         imdb_id: str,
-    ):
+    ) -> Movie | None:
         resp: requests.Response = requests.get(
             f"{self.base_url}/",
             params={
@@ -87,7 +86,13 @@ class APIClient:
                 "i": imdb_id,
             },
         )
-        return MediaResponse(**resp.json())
+        try:
+            movie = Movie.model_validate(resp.json())
+            logger.info(movie)
+            return movie
+        except ValidationError as err:
+            logger.error(err)
+            return None
 
 
 if __name__ == "__main__":
