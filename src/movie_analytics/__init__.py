@@ -4,6 +4,13 @@ from dotenv import load_dotenv
 
 from movie_analytics.api.omdb import APIClient
 
+import logging
+from logging import getLogger
+
+logger = getLogger(__name__)
+logging.basicConfig(format="%(levelname)s:%(message)s", level=logging.DEBUG)
+
+
 if __name__ == "__main__":
     load_dotenv(verbose=True)
     api_key = os.getenv("API_KEY")
