@@ -54,3 +54,6 @@ class Movie(APIResponse):
     type: str
 
     response: str
+
+    def __str__(self):
+        return f"{self.title} ({self.year}) <{self.imdb_id}>"
