@@ -5,12 +5,12 @@ channels:
 
 dependencies:
   - python=3.13
-  - pip
   - requests
   - pydantic
   - python-dotenv
   - numpy
   - pandas
   - matplotlib
+  - pip
   - pip:
       - -e .
