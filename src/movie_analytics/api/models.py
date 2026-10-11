@@ -1,5 +1,8 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+import requests
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_pascal
+
+from movie_analytics import logger
 
 
 class APIResponse(BaseModel):
@@ -57,3 +60,13 @@ class Movie(APIResponse):
 
     def __str__(self):
         return f"{self.title} ({self.year}) <{self.imdb_id}>"
+
+    @staticmethod
+    def validate_response(resp: requests.Response):
+        try:
+            movie = Movie.model_validate(resp.json())
+            logger.info(f"Validated movie: {movie}")
+            return movie
+        except ValidationError as err:
+            logger.error(err)
+            return None
