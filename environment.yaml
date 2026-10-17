@@ -12,6 +12,7 @@ dependencies:
   - pandas
   - polars
   - matplotlib
+  - duckdb
   - pip
   - pip:
       - -e .
