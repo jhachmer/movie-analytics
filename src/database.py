@@ -10,21 +10,51 @@ def connect() -> duckdb.DuckDBPyConnection:
     return duckdb.connect(str(DB_PATH))
 
 
-def create_tables(conn):
-    conn.execute("""
-                     CREATE TABLE IF NOT EXISTS watchlist 
+def setup_database(conn):
+    def create_watchlist_table(conn):
+        conn.execute("""
+                     CREATE TABLE IF NOT EXISTS watchlist
                      (
-                        title VARCHAR,
-                        year INTEGER,
-                        watched BOOLEAN,
-                        genres VARCHAR,
-                        suggested_by VARCHAR,
-                        PRIMARY KEY (title, year)
+                         title VARCHAR,
+                         year INTEGER,
+                         watched BOOLEAN,
+                         genres VARCHAR,
+                         suggested_by VARCHAR,
+                         PRIMARY KEY (title, year),
                          );
-                         """)
+                     """)
+
+    # TODO FIX FIELDS
+    def create_metadata_table(conn):
+        conn.execute("""
+                     CREATE TABLE IF NOT EXISTS movie_metadata
+                     (
+                         watchlist_title VARCHAR,
+                         watchlist_year INTEGER,
+                         tmdb_id INTEGER,
+                         original_title VARCHAR,
+                         release_date
+                         VARCHAR,
+                         vote_average
+                         DOUBLE,
+                         vote_count
+                         INTEGER,
+                         overview
+                         VARCHAR,
+                         PRIMARY
+                         KEY
+                     (
+                         watchlist_title,
+                         watchlist_year
+                     )
+                         );
+                     """)
+
+    create_watchlist_table(conn)
+    create_metadata_table(conn)
 
 
-def read_watchlist(conn):
+def read_movies_without_metadata(conn):
     movies = conn.execute("""
                           SELECT w.title,
                                  w.year
