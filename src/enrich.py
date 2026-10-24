@@ -1,11 +1,15 @@
+import argparse
 import os
+from pathlib import Path
 from urllib.error import HTTPError
 
+import dotenv
+import polars as pl
 import requests
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_pascal
 
-from src import logger
+from logger import logger
 
 
 class APIResponse(BaseModel):
@@ -81,6 +85,7 @@ class OMDbAPIClient:
 
     def __init__(self, api_key: str | None = None):
         if not api_key:
+            dotenv.load_dotenv()
             api_key = os.environ.get("API_KEY")
         self.api_key = api_key
 
@@ -121,7 +126,7 @@ class OMDbAPIClient:
     def get_by_title_and_year(
         self,
         title: str,
-        year: str,
+        year: int,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -130,3 +135,32 @@ class OMDbAPIClient:
             "type": "movie",
         }
         return self._send_request(params)
+
+
+class EnrichCommand:
+    def parse_args(self):
+        parser = argparse.ArgumentParser()
+        parser.add_argument(
+            "--in", help="in file path", required=True, type=Path, dest="in"
+        )
+        args = parser.parse_args()
+        return vars(args)
+
+    def read_parquet(self, path: Path) -> pl.DataFrame:
+        df = pl.read_parquet(path)
+        logger.debug(df.head())
+        return df
+
+    def enrich(self):
+        args = self.parse_args()
+        in_path = args["in"]
+        df: pl.DataFrame = self.read_parquet(in_path)
+        df = df.select("title", "year", "watched", "suggested_by")
+        print(df.head())
+        for row in df.rows(named=True):
+            print(row)
+
+
+if __name__ == "__main__":
+    enrich_command = EnrichCommand()
+    enrich_command.enrich()
