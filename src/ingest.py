@@ -42,19 +42,18 @@ def ingest_watchlist(in_path: Path, dest_path: Path):
         pl.col("suggested_by").str.strip_chars(),
     )
 
-    # Basic validation
     if df["title"].is_null().any():
         raise ValueError("Some movies have no title")
 
     if df["title"].str.len_chars().eq(0).any():
         raise ValueError("Some movies have an empty title")
 
-    if (
-        df["year"]
-        .is_not_null()
-        .and_((pl.col("year") < 1888) | (pl.col("year") > 2100))
-        .any()
-    ):
+    invalid_years = df.filter(
+        pl.col("year").is_not_null()
+        & ((pl.col("year") < 1888) | (pl.col("year") > 2100))
+    )
+
+    if not invalid_years.is_empty():
         raise ValueError("Found an implausible release year")
 
     dest_path.parent.mkdir(parents=True, exist_ok=True)
