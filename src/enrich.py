@@ -114,8 +114,8 @@ class OMDbAPIClient:
         return Movie.validate_response(resp)
 
     def get_by_imdb_id(
-        self,
-        imdb_id: str,
+            self,
+            imdb_id: str,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -124,9 +124,9 @@ class OMDbAPIClient:
         return self._send_request(params)
 
     def get_by_title_and_year(
-        self,
-        title: str,
-        year: int,
+            self,
+            title: str,
+            year: int,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -137,24 +137,26 @@ class OMDbAPIClient:
         return self._send_request(params)
 
 
-class EnrichCommand:
-    def parse_args(self):
-        parser = argparse.ArgumentParser()
-        parser.add_argument(
-            "--in", help="in file path", required=True, type=Path, dest="in"
-        )
-        args = parser.parse_args()
-        return vars(args)
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--in", help="in file path", required=True, type=Path, dest="in"
+    )
+    args = parser.parse_args()
+    return vars(args)
 
-    def read_parquet(self, path: Path) -> pl.DataFrame:
-        df = pl.read_parquet(path)
+
+class EnrichCommand:
+    def __init__(self, in_path: Path):
+        self.in_path = in_path
+
+    def read_parquet(self) -> pl.DataFrame:
+        df = pl.read_parquet(self.in_path)
         logger.debug(df.head())
         return df
 
     def enrich(self):
-        args = self.parse_args()
-        in_path = args["in"]
-        df: pl.DataFrame = self.read_parquet(in_path)
+        df: pl.DataFrame = self.read_parquet()
         df = df.select("title", "year", "watched", "suggested_by")
         print(df.head())
         for row in df.rows(named=True):
@@ -162,5 +164,7 @@ class EnrichCommand:
 
 
 if __name__ == "__main__":
-    enrich_command = EnrichCommand()
+    args = parse_args()
+    in_path = Path(args["in"])
+    enrich_command = EnrichCommand(in_path)
     enrich_command.enrich()
