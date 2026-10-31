@@ -1,7 +1,8 @@
 import argparse
 from pathlib import Path
 
-import polars as pl
+import pyarrow
+import pandas as pd
 
 
 def parse_args():
@@ -17,17 +18,18 @@ def parse_args():
 
 
 def ingest_watchlist(in_path: Path, dest_path: Path):
-    df = pl.read_csv(
+    df = pd.read_csv(
         in_path,
-        schema_overrides={
-            "Watched?": pl.Boolean,
-            "Year": pl.Int64,
+        dtype={
+            "Watched?": "boolean",
+            "Year": "Int64",
         },
-        null_values="",
+        na_values=[""],
+        keep_default_na=True,
     )
 
     df = df.rename(
-        {
+        columns={
             "Watched?": "watched",
             "Title": "title",
             "Year": "year",
@@ -36,28 +38,19 @@ def ingest_watchlist(in_path: Path, dest_path: Path):
         }
     )
 
-    df = df.with_columns(
-        pl.col("title").str.strip_chars(),
-        pl.col("genres").str.strip_chars(),
-        pl.col("suggested_by").str.strip_chars(),
-    )
+    for col in ["title", "genres", "suggested_by"]:
+        df[col] = df[col].str.strip()
 
-    if df["title"].is_null().any():
+    if df["title"].isna().any() or df["title"].str.len().eq(0).any():
         raise ValueError("Some movies have no title")
 
-    if df["title"].str.len_chars().eq(0).any():
-        raise ValueError("Some movies have an empty title")
+    invalid_years = df[df["year"].notna() & ((df["year"] < 1888) | (df["year"] > 2100))]
 
-    invalid_years = df.filter(
-        pl.col("year").is_not_null()
-        & ((pl.col("year") < 1888) | (pl.col("year") > 2100))
-    )
-
-    if not invalid_years.is_empty():
+    if not invalid_years.empty:
         raise ValueError("Found an implausible release year")
 
     dest_path.parent.mkdir(parents=True, exist_ok=True)
-    df.write_parquet(dest_path)
+    df.to_parquet(dest_path, index=False)
 
 
 if __name__ == "__main__":

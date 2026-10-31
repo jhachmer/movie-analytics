@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 
 import dotenv
-import polars as pl
+import pandas as pd
 import requests
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_pascal
@@ -114,8 +114,8 @@ class OMDbAPIClient:
         return Movie.validate_response(resp)
 
     def get_by_imdb_id(
-            self,
-            imdb_id: str,
+        self,
+        imdb_id: str,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -124,9 +124,9 @@ class OMDbAPIClient:
         return self._send_request(params)
 
     def get_by_title_and_year(
-            self,
-            title: str,
-            year: int,
+        self,
+        title: str,
+        year: int,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -150,13 +150,13 @@ class EnrichCommand:
     def __init__(self, in_path: Path):
         self.in_path = in_path
 
-    def read_parquet(self) -> pl.DataFrame:
-        df = pl.read_parquet(self.in_path)
+    def read_parquet(self) -> pd.DataFrame:
+        df = pd.read_parquet(self.in_path)
         logger.debug(df.head())
         return df
 
     def enrich(self):
-        df: pl.DataFrame = self.read_parquet()
+        df: pd.DataFrame = self.read_parquet()
         df = df.select("title", "year", "watched", "suggested_by")
         print(df.head())
         for row in df.rows(named=True):
