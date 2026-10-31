@@ -3,5 +3,8 @@
 *.duckdb
 *.parquet
 
+*.csv
+*.tsv
+
 *.egg-info
 __pycache__/
