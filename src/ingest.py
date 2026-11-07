@@ -1,18 +1,14 @@
 import argparse
 from pathlib import Path
 
-import pyarrow
 import pandas as pd
+import pyarrow
 
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--in", help="in file path", required=True, type=Path, dest="in"
-    )
-    parser.add_argument(
-        "--dest", help="destination path", required=True, type=Path, dest="dest"
-    )
+    parser.add_argument("--in", help="in file path", required=True, type=Path, dest="in")
+    parser.add_argument("--dest", help="destination path", required=True, type=Path, dest="dest")
     args = parser.parse_args()
     return vars(args)
 

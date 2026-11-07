@@ -7,14 +7,14 @@ import dotenv
 import pandas as pd
 import requests
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
-from pydantic.alias_generators import to_pascal
+from pydantic.alias_generators import to_snake
 
 from logger import logger
 
 
 class APIResponse(BaseModel):
     model_config = ConfigDict(
-        arbitrary_types_allowed=True, populate_by_name=True, alias_generator=to_pascal
+        arbitrary_types_allowed=True, populate_by_name=True, alias_generator=to_snake
     )
 
 
@@ -81,7 +81,7 @@ class Movie(APIResponse):
 
 class OMDbAPIClient:
     BASE_URL = "http://www.omdbapi.com"
-    USER_AGENT = "Movie Analytics"
+    USER_AGENT = "movie-analytics"
 
     def __init__(self, api_key: str | None = None):
         if not api_key:
@@ -114,8 +114,8 @@ class OMDbAPIClient:
         return Movie.validate_response(resp)
 
     def get_by_imdb_id(
-        self,
-        imdb_id: str,
+            self,
+            imdb_id: str,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -124,9 +124,9 @@ class OMDbAPIClient:
         return self._send_request(params)
 
     def get_by_title_and_year(
-        self,
-        title: str,
-        year: int,
+            self,
+            title: str,
+            year: int,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -150,13 +150,13 @@ class EnrichCommand:
     def __init__(self, in_path: Path):
         self.in_path = in_path
 
-    def read_parquet(self) -> pd.DataFrame:
+    def _read_parquet(self) -> pd.DataFrame:
         df = pd.read_parquet(self.in_path)
         logger.debug(df.head())
         return df
 
     def enrich(self):
-        df: pd.DataFrame = self.read_parquet()
+        df: pd.DataFrame = self._read_parquet()
         df = df.select("title", "year", "watched", "suggested_by")
         print(df.head())
         for row in df.rows(named=True):
