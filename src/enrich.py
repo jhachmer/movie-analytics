@@ -13,9 +13,7 @@ from logger import logger
 
 
 class APIResponse(BaseModel):
-    model_config = ConfigDict(
-        arbitrary_types_allowed=True, populate_by_name=True, alias_generator=to_snake
-    )
+    model_config = ConfigDict(arbitrary_types_allowed=True, populate_by_name=True, alias_generator=to_snake)
 
 
 class Rating(APIResponse):
@@ -53,9 +51,7 @@ class Movie(APIResponse):
     metascore: str
 
     runtime: str | None = None
-    total_seasons: int | None = Field(
-        default=None, validation_alias=AliasChoices("totalSeasons")
-    )
+    total_seasons: int | None = Field(default=None, validation_alias=AliasChoices("totalSeasons"))
 
     imdb_rating: str = Field(validation_alias=AliasChoices("imdbRating"))
     imdb_votes: str = Field(validation_alias=AliasChoices("imdbVotes"))
@@ -114,8 +110,8 @@ class OMDbAPIClient:
         return Movie.validate_response(resp)
 
     def get_by_imdb_id(
-            self,
-            imdb_id: str,
+        self,
+        imdb_id: str,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -124,9 +120,9 @@ class OMDbAPIClient:
         return self._send_request(params)
 
     def get_by_title_and_year(
-            self,
-            title: str,
-            year: int,
+        self,
+        title: str,
+        year: int,
     ) -> Movie | None:
         params = {
             "apikey": self.api_key,
@@ -139,9 +135,7 @@ class OMDbAPIClient:
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--in", help="in file path", required=True, type=Path, dest="in"
-    )
+    parser.add_argument("--in", help="in file path", required=True, type=Path, dest="in")
     args = parser.parse_args()
     return vars(args)
 
@@ -157,9 +151,9 @@ class EnrichCommand:
 
     def enrich(self):
         df: pd.DataFrame = self._read_parquet()
-        df = df.select("title", "year", "watched", "suggested_by")
+        df = df[["title", "year", "watched", "suggested_by"]]
         print(df.head())
-        for row in df.rows(named=True):
+        for row in df.itertuples(index=False):
             print(row)
 
 
