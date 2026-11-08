@@ -42,7 +42,7 @@ def ingest_watchlist(in_path: Path, dest_path: Path):
     invalid_mask = df["title"].isna() | df["title"].str.strip().eq("") | df["year"].isna()
     invalid_indices = df.index[invalid_mask]
     if len(invalid_indices) > 0:
-        logger.warning("The following columns are invalid:")
+        logger.warning("The following rows are invalid:")
         logger.warning(df.iloc[invalid_indices])
 
     df = df.drop(invalid_indices)
