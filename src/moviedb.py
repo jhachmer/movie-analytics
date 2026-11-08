@@ -2,10 +2,17 @@ import json
 from pathlib import Path
 
 import duckdb
+import pandas as pd
+from pydantic import BaseModel
 
-from enrich import Movie
+from api import Movie
 
 DB_PATH = Path(__file__).parent.parent / "data" / "movies.duckdb"
+
+
+class MovieDB(BaseModel):
+    title: str
+    year: int
 
 
 class MovieDatabase:
@@ -64,7 +71,7 @@ class MovieDatabase:
         create_metadata_table(self._conn)
 
     def read_movies_without_metadata(self):
-        movies = self._conn.execute("""
+        df = self._conn.execute("""
                               SELECT w.title,
                                      w.year
                               FROM watchlist AS w
@@ -72,19 +79,20 @@ class MovieDatabase:
                                                  ON w.title = m.watchlist_title
                                                      AND w.year = m.watchlist_year
                               WHERE m.watchlist_title IS NULL
-                              """).fetchall()
-        return movies
+                              """).fetchdf()
 
-    def temp_watchlist_table(self):
-        self._conn.execute("""
+        return df
+
+    def temp_watchlist_table(self, parquet_path: Path):
+        self._conn.execute(f"""
                      CREATE
                      OR REPLACE TEMP TABLE incoming AS
                      SELECT TRIM(Title) AS title,
                             TRY_CAST(Year AS INTEGER) AS year,
-                        CAST("Watched?" AS BOOLEAN) AS watched,
-                        Genre AS genres,
-                        "Suggested by" AS suggested_by
-                     FROM read_csv_auto('data/raw/movies.csv')
+                        CAST("watched" AS BOOLEAN) AS watched,
+                        genres AS genres,
+                        "suggested_by" AS suggested_by
+                     FROM read_parquet('{parquet_path.as_posix()}')
                      """)
 
     def merge_into_persistent_watchlist(self):
@@ -98,8 +106,13 @@ class MovieDatabase:
                          suggested_by = EXCLUDED.suggested_by;
                      """)
 
+    def get_movies_without_metadata(self, parquet_path: Path) -> pd.DataFrame:
+        self.temp_watchlist_table(parquet_path)
+        self.merge_into_persistent_watchlist()
+        return self.read_movies_without_metadata()
+
     def add_movie_to_db(self, movie: Movie):
-        INSERT_MOVIE = """
+        insert_query = """
             INSERT INTO movies (
                 imdb_id,
                 title,
@@ -127,11 +140,31 @@ class MovieDatabase:
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?, ?, ?
             )
-            ON CONFLICT (imdb_id) DO UPDATE;
-        """
+            ON CONFLICT (imdb_id) DO UPDATE SET
+                title = EXCLUDED.title,
+                year = EXCLUDED.year,
+                rated = EXCLUDED.rated,
+                released = EXCLUDED.released,
+                genre = EXCLUDED.genre,
+                director = EXCLUDED.director,
+                writer = EXCLUDED.writer,
+                actors = EXCLUDED.actors,
+                plot = EXCLUDED.plot,
+                language = EXCLUDED.language,
+                country = EXCLUDED.country,
+                awards = EXCLUDED.awards,
+                poster = EXCLUDED.poster,
+                ratings = EXCLUDED.ratings,
+                metascore = EXCLUDED.metascore,
+                runtime = EXCLUDED.runtime,
+                total_seasons = EXCLUDED.total_seasons,
+                imdb_rating = EXCLUDED.imdb_rating,
+                imdb_votes = EXCLUDED.imdb_votes,
+                type = EXCLUDED.type;
+                """
 
         self._conn.execute(
-            INSERT_MOVIE,
+            insert_query,
             [
                 movie.imdb_id,
                 movie.title,
@@ -147,9 +180,7 @@ class MovieDatabase:
                 movie.country,
                 movie.awards,
                 movie.poster,
-                json.dumps(
-                    [rating.model_dump(by_alias=True) for rating in movie.ratings]
-                ),
+                json.dumps([rating.model_dump(by_alias=True) for rating in movie.ratings]),
                 movie.metascore,
                 movie.runtime,
                 movie.total_seasons,

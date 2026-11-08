@@ -1,5 +1,5 @@
-from database import MovieDatabase
 from enrich import OMDbAPIClient
+from moviedb import MovieDatabase
 
 with MovieDatabase() as db:
     db.create_tables()
