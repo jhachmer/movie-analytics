@@ -75,10 +75,10 @@ class MovieDatabase:
                               SELECT w.title,
                                      w.year
                               FROM watchlist AS w
-                                       LEFT JOIN movie_metadata AS m
-                                                 ON w.title = m.watchlist_title
-                                                     AND w.year = m.watchlist_year
-                              WHERE m.watchlist_title IS NULL
+                                       LEFT JOIN movies AS m
+                                                 ON w.title = m.title
+                                                     AND w.year = m.year
+                              WHERE m.title IS NULL
                               """).fetchdf()
 
         return df
