@@ -70,7 +70,7 @@ class MovieDatabase:
         create_watchlist_table(self._conn)
         create_metadata_table(self._conn)
 
-    def read_movies_without_metadata(self):
+    def read_movies_without_metadata(self) -> pd.DataFrame:
         df = self._conn.execute("""
                               SELECT w.title,
                                      w.year
@@ -81,6 +81,14 @@ class MovieDatabase:
                               WHERE m.title IS NULL
                               """).fetchdf()
 
+        return df
+
+    def read_all_movies(self) -> pd.DataFrame:
+        df = self._conn.execute("""
+                SELECT w.title,
+                        w.year
+                FROM watchlist
+            """).fetchdf()
         return df
 
     def temp_watchlist_table(self, parquet_path: Path):
