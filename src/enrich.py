@@ -12,23 +12,31 @@ from moviedb import MovieDatabase, MovieDB
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--in", help="in file path", required=True, type=Path, dest="in")
+    parser.add_argument(
+        "--update", help="update info for existing movies", action="store_true", default=False, dest="update"
+    )
     args = parser.parse_args()
     return vars(args)
 
 
 # TODO: Update API info for existing movies
 class EnrichCommand:
-    def __init__(self, in_path: Path):
+    def __init__(self, in_path: Path, update: bool = False):
         self.in_path = in_path
+        self.update = update
 
     def _read_movies_to_insert(self) -> pd.DataFrame:
         with MovieDatabase() as db:
-            return db.get_movies_without_metadata(self.in_path)
+            if self.update:
+                ...
+            else:
+                return db.get_movies_without_metadata(self.in_path)
 
     def enrich(self):
         df: pd.DataFrame = self._read_movies_to_insert()
         logger.info(f"Found {len(df)} movies to import")
         with MovieDatabase() as db, OMDbAPIClient() as client:
+            logger.info(f"Importing {len(df)} movies")
             for row in df.itertuples(index=False):
                 try:
                     movie_data_to_import = MovieDB.model_validate(row, from_attributes=True)
@@ -38,6 +46,8 @@ class EnrichCommand:
                 if movie := client.get_by_title_and_year(movie_data_to_import.title, movie_data_to_import.year):
                     logger.info(f"Found movie {movie}")
                     db.add_movie_to_db(movie)
+                else:
+                    logger.warning(f"Movie {movie_data_to_import.title} ({movie_data_to_import.year}) not found")
 
 
 if __name__ == "__main__":
