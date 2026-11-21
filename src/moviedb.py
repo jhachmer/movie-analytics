@@ -19,6 +19,8 @@ class MovieDatabase:
     def __init__(self, db_path: Path = DB_PATH):
         self._db_path = db_path
         self._conn = duckdb.connect(str(self._db_path))
+        self.unnest_genres()
+        self.create_tables()
 
     def __enter__(self):
         return self
@@ -197,3 +199,13 @@ class MovieDatabase:
                 movie.type,
             ],
         )
+
+    def unnest_genres(self):
+        self._conn.execute("""
+                            CREATE OR REPLACE TABLE movie_genres AS
+                            SELECT
+                                imdb_id,
+                                TRIM(g) AS genre
+                            FROM movies,
+                                UNNEST(string_split(genre, ',')) AS t(g);
+                           """)
