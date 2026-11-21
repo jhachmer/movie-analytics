@@ -34,6 +34,7 @@ class EnrichCommand:
     def enrich(self):
         df: pd.DataFrame = self._read_movies_to_insert()
         logger.info(f"Found {len(df)} movies to import")
+        failed_validations: list[tuple[str, int]] = []
         with MovieDatabase() as db, OMDbAPIClient() as client:
             logger.info(f"Importing {len(df)} movies")
             for row in df.itertuples(index=False):
@@ -47,6 +48,11 @@ class EnrichCommand:
                     db.add_movie_to_db(movie)
                 else:
                     logger.warning(f"Movie {movie_data_to_import.title} ({movie_data_to_import.year}) not found")
+                    failed_validations.append((movie_data_to_import.title, movie_data_to_import.year))
+
+        logger.warning(
+            f"Following movies failed to import:\n {'\n  '.join(f'{title} ({year})' for title, year in failed_validations)}"
+        )
 
 
 if __name__ == "__main__":
