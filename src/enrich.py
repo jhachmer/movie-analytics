@@ -19,7 +19,6 @@ def parse_args():
     return vars(args)
 
 
-# TODO: Update API info for existing movies
 class EnrichCommand:
     def __init__(self, in_path: Path, update: bool = False):
         self.in_path = in_path
@@ -28,7 +27,7 @@ class EnrichCommand:
     def _read_movies_to_insert(self) -> pd.DataFrame:
         with MovieDatabase() as db:
             if self.update:
-                ...
+                return db.read_all_movies()
             else:
                 return db.get_movies_without_metadata(self.in_path)
 
