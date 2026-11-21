@@ -27,7 +27,7 @@ class EnrichCommand:
     def _read_movies_to_insert(self) -> pd.DataFrame:
         with MovieDatabase() as db:
             if self.update:
-                return db.read_all_movies()
+                return db.read_all_movies_from_watchlist()
             else:
                 return db.get_movies_without_metadata(self.in_path)
 
