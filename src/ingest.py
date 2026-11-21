@@ -50,8 +50,7 @@ class IngestCommand:
         if len(invalid_indices) > 0:
             logger.warning("The following rows are invalid:")
             logger.warning(f"\n{df.iloc[invalid_indices]}")
-
-        df = df.drop(invalid_indices)
+            df = df.drop(invalid_indices)
 
         self.dest_path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(self.dest_path, index=False)
