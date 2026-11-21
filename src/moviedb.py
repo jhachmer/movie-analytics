@@ -19,8 +19,8 @@ class MovieDatabase:
     def __init__(self, db_path: Path = DB_PATH):
         self._db_path = db_path
         self._conn = duckdb.connect(str(self._db_path))
-        self.unnest_genres()
         self.create_tables()
+        self.unnest_genres()
 
     def __enter__(self):
         return self
