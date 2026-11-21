@@ -28,6 +28,10 @@ class MovieDatabase:
     def __exit__(self, exc_type, exc_val, exc_tb):
         self._conn.close()
 
+    @property
+    def conn(self):
+        return self._conn
+
     def create_tables(self):
         def create_watchlist_table(conn):
             conn.execute(
