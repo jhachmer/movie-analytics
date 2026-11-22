@@ -46,6 +46,7 @@ class EnrichCommand:
                 if movie := client.get_by_title_and_year(movie_data_to_import.title, movie_data_to_import.year):
                     logger.info(f"Found movie {movie}")
                     db.add_movie_to_db(movie)
+                    db.add_imdb_id_to_watchlist(movie)
                 else:
                     logger.warning(f"Movie {movie_data_to_import.title} ({movie_data_to_import.year}) not found")
                     failed_validations.append((movie_data_to_import.title, movie_data_to_import.year))

@@ -34,16 +34,13 @@ class MovieDatabase:
 
     def create_tables(self):
         def create_watchlist_table(conn):
-            conn.execute(
-                """
-                CREATE SEQUENCE IF NOT EXISTS watchlist_id_seq START 1;
-                """
-            )
+            conn.execute("CREATE SEQUENCE IF NOT EXISTS watchlist_id_seq START 1;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS watchlist
                 (
                     id INTEGER PRIMARY KEY DEFAULT nextval('watchlist_id_seq'),
+                    imdb_id VARCHAR,
                     title VARCHAR,
                     year INTEGER,
                     watched BOOLEAN,
@@ -52,6 +49,7 @@ class MovieDatabase:
                 );
                 """
             )
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_watchlist_title_year ON watchlist (title, year);")
 
         def create_metadata_table(conn):
             conn.execute(
@@ -59,7 +57,7 @@ class MovieDatabase:
                 CREATE TABLE IF NOT EXISTS movies (
                     imdb_id VARCHAR PRIMARY KEY,
                     title VARCHAR NOT NULL,
-                    year VARCHAR,
+                    year VARCHAR NOT NULL,
                     rated VARCHAR,
                     released VARCHAR,
                     genre VARCHAR,
@@ -141,6 +139,22 @@ class MovieDatabase:
         self.temp_watchlist_table(parquet_path)
         self.merge_into_persistent_watchlist()
         return self.read_movies_without_metadata()
+
+    def add_imdb_id_to_watchlist(self, movie: Movie):
+        result = self._conn.execute(
+            """
+            UPDATE watchlist
+            SET imdb_id = ?
+            WHERE title = ?
+            AND year = ?
+            """,
+            [
+                movie.imdb_id,
+                movie.title,
+                movie.year,
+            ],
+        ).fetchone()
+        print(result)
 
     def add_movie_to_db(self, movie: Movie):
         insert_query = """
