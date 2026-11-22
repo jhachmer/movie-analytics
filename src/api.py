@@ -107,6 +107,7 @@ class OMDbAPIClient:
             logger.error(err)
             return None
         except ValidationError:
+            del params["apikey"]
             logger.error(f"Could not validate movie for: {params}")
             return None
 
