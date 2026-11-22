@@ -51,7 +51,7 @@ class EnrichCommand:
                     failed_validations.append((movie_data_to_import.title, movie_data_to_import.year))
 
         logger.warning(
-            f"Following movies failed to import:\n {'\n  '.join(f'{title} ({year})' for title, year in failed_validations)}"
+            f"Following movies failed to import:\n  - {'\n  - '.join(f'{title} ({year})' for title, year in failed_validations)}"
         )
 
 
