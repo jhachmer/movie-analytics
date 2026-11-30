@@ -6,6 +6,7 @@ import pandas as pd
 from pydantic import BaseModel
 
 from api import Movie
+from database import MovieRepository
 
 DB_PATH = Path(__file__).parent.parent / "data" / "movies.duckdb"
 
@@ -15,12 +16,12 @@ class MovieDB(BaseModel):
     year: int
 
 
-class MovieDatabase:
+class DuckDBRepository(MovieRepository):
     def __init__(self, db_path: Path = DB_PATH):
         self._db_path = db_path
         self._conn = duckdb.connect(str(self._db_path))
         self.create_tables()
-        self.unnest_genres()
+        self._unnest_genres()
 
     def __enter__(self):
         return self
@@ -108,7 +109,7 @@ class MovieDatabase:
         ).fetchdf()
         return df
 
-    def temp_watchlist_table(self, parquet_path: Path):
+    def _temp_watchlist_table(self, parquet_path: Path):
         self._conn.execute(
             f"""
             CREATE
@@ -122,7 +123,7 @@ class MovieDatabase:
             """
         )
 
-    def merge_into_persistent_watchlist(self):
+    def _merge_into_persistent_watchlist(self):
         self._conn.execute(
             """
             INSERT INTO watchlist BY NAME
@@ -136,11 +137,11 @@ class MovieDatabase:
         )
 
     def get_movies_without_metadata(self, parquet_path: Path) -> pd.DataFrame:
-        self.temp_watchlist_table(parquet_path)
-        self.merge_into_persistent_watchlist()
+        self._temp_watchlist_table(parquet_path)
+        self._merge_into_persistent_watchlist()
         return self.read_movies_without_metadata()
 
-    def add_imdb_id_to_watchlist(self, movie: Movie):
+    def add_movie_to_watchlist(self, movie: Movie):
         result = self._conn.execute(
             """
             UPDATE watchlist
@@ -235,7 +236,7 @@ class MovieDatabase:
             ],
         )
 
-    def unnest_genres(self):
+    def _unnest_genres(self):
         self._conn.execute(
             """
             CREATE OR REPLACE TABLE movie_genres AS

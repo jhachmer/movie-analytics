@@ -2,8 +2,8 @@ import argparse
 import sys
 
 from api import OMDbAPIClient
+from database.duckdb import DuckDBRepository
 from logger import logger
-from moviedb import MovieDatabase
 
 
 def parse_args():
@@ -23,9 +23,9 @@ def manually_add_to_db(imdb_id: str):
     logger.info(f"Found movie {movie} for id {imdb_id}")
     add = str(input("Do you want to add this to the database? [y/N]: "))
     if add.lower() == "y":
-        with MovieDatabase() as db:
+        with DuckDBRepository() as db:
             db.add_movie_to_db(movie)
-            db.add_imdb_id_to_watchlist(movie)
+            db.add_movie_to_watchlist(movie)
     else:
         logger.info("Not adding. Exiting...")
         sys.exit(0)

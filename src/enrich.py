@@ -5,8 +5,8 @@ import pandas as pd
 from pydantic import ValidationError
 
 from api import OMDbAPIClient
+from database.duckdb import DuckDBRepository, MovieDB
 from logger import logger
-from moviedb import MovieDatabase, MovieDB
 
 
 def parse_args():
@@ -25,7 +25,7 @@ class EnrichCommand:
         self.update = update
 
     def _read_movies_to_insert(self) -> pd.DataFrame:
-        with MovieDatabase() as db:
+        with DuckDBRepository() as db:
             if self.update:
                 return db.read_all_movies_from_watchlist()
             else:
@@ -35,7 +35,7 @@ class EnrichCommand:
         df: pd.DataFrame = self._read_movies_to_insert()
         logger.info(f"Found {len(df)} movies to import")
         failed_validations: list[tuple[str, int]] = []
-        with MovieDatabase() as db, OMDbAPIClient() as client:
+        with DuckDBRepository() as db, OMDbAPIClient() as client:
             logger.info(f"Importing {len(df)} movies")
             for row in df.itertuples(index=False):
                 try:
@@ -46,7 +46,7 @@ class EnrichCommand:
                 if movie := client.get_by_title_and_year(movie_data_to_import.title, movie_data_to_import.year):
                     logger.info(f"Found movie {movie}")
                     db.add_movie_to_db(movie)
-                    db.add_imdb_id_to_watchlist(movie)
+                    db.add_movie_to_watchlist(movie)
                 else:
                     logger.warning(f"Movie {movie_data_to_import.title} ({movie_data_to_import.year}) not found")
                     failed_validations.append((movie_data_to_import.title, movie_data_to_import.year))
