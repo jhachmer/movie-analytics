@@ -33,8 +33,5 @@ def manually_add_to_db(imdb_id: str):
 
 if __name__ == "__main__":
     args = parse_args()
-    imdb_id: str = args.get("imdb_id")
-    if not imdb_id:
-        logger.warning("No ID given. Exiting...")
-        sys.exit(1)
+    imdb_id: str = args["imdb_id"]
     manually_add_to_db(imdb_id)
