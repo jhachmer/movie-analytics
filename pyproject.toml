@@ -1,7 +1,7 @@
 [project]
 name = "movie-analytics"
 version = "0.1.0"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 
 [tool.ruff]
 exclude = [
@@ -21,7 +21,7 @@ exclude = [
 
 line-length = 120
 indent-width = 4
-target-version = "py313"
+target-version = "py314"
 
 
 [tool.ruff.lint]
@@ -37,4 +37,4 @@ line-ending = "auto"
 [tool.ty.environment]
 extra-paths = ["src/"]
 python-platform = "linux"
-python-version = "3.13"
+python-version = "3.14"
