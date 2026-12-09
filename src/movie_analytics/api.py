@@ -74,7 +74,7 @@ class Movie(APIResponse):
 
 class OMDbAPIClient:
     BASE_URL = "http://www.omdbapi.com"
-    USER_AGENT = "movie-analytics"
+    USER_AGENT = "movie_analytics"
 
     def __init__(self, api_key: str | None = None):
         if not api_key:
