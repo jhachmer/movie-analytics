@@ -5,14 +5,14 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-import pyarrow
 
-from logger import logger
+from movie_analytics import logger
+from movie_analytics.constants import DATA_FOLDER
 
-DATA_STORAGE: Path = Path(__file__).parent.parent / "data"
+DATA_STORAGE: Path = DATA_FOLDER
 PROCESSED_DATA_STORAGE = DATA_STORAGE / "processed"
 RAW_DATA_STORAGE = DATA_STORAGE / "raw"
-DEFAULT_DESTINATION_FILE = DATA_STORAGE / f"{dt.datetime.now().strftime('%d-%m-%y_%H:%M:%S')}.parquet"
+DEFAULT_DESTINATION_FILE = PROCESSED_DATA_STORAGE / f"{dt.datetime.now():%Y-%m-%d_%H-%M-%S}.parquet"
 
 
 def parse_args() -> dict[str, Any]:
