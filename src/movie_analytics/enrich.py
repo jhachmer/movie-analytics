@@ -4,9 +4,9 @@ from pathlib import Path
 import pandas as pd
 from pydantic import ValidationError
 
-from api import OMDbAPIClient
-from database.duckdb import DuckDBRepository, MovieDB
-from logger import logger
+from movie_analytics import logger
+from movie_analytics.api import OMDbAPIClient
+from movie_analytics.database.duckdb import DuckDBRepository, MovieDB
 
 
 def parse_args():

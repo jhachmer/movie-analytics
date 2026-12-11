@@ -1,12 +1,1 @@
-from enrich import OMDbAPIClient
-from moviedb import MovieDatabase
 
-with MovieDatabase() as db:
-    db.create_tables()
-
-    with OMDbAPIClient() as client:
-        movie = client.get_by_title_and_year("The Thing", 1982)
-
-        assert movie
-
-        db.add_movie_to_db(movie)

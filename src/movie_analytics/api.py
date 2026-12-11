@@ -6,7 +6,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_pascal
 from requests import HTTPError
 
-from logger import logger
+from movie_analytics import logger
 
 
 class APIResponse(BaseModel):

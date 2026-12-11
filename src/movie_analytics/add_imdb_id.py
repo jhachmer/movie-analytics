@@ -1,9 +1,9 @@
 import argparse
 import sys
 
-from api import OMDbAPIClient
-from database.duckdb import DuckDBRepository
-from logger import logger
+from movie_analytics import logger
+from movie_analytics.api import OMDbAPIClient
+from movie_analytics.database.duckdb import DuckDBRepository
 
 
 def parse_args():
