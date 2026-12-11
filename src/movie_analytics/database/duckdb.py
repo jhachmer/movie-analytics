@@ -5,8 +5,8 @@ import duckdb
 import pandas as pd
 from pydantic import BaseModel
 
-from api import Movie
-from database import MovieRepository
+from movie_analytics.api import Movie
+from movie_analytics.database import MovieRepository
 
 DB_PATH = Path(__file__).parent.parent / "data" / "movies.duckdb"
 

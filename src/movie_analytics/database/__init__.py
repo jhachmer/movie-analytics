@@ -1,17 +1,11 @@
 import abc
 
-import pandas as pd
-
-from api import Movie
+from movie_analytics.api import Movie
 
 
 class MovieRepository(abc.ABC):
     @abc.abstractmethod
     def create_tables(self):
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def get_movies_without_metadata(self) -> pd.DataFrame:
         raise NotImplementedError
 
     @abc.abstractmethod
