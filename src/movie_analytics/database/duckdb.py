@@ -6,9 +6,10 @@ import pandas as pd
 from pydantic import BaseModel
 
 from movie_analytics.api import Movie
+from movie_analytics.constants import DATA_FOLDER
 from movie_analytics.database import MovieRepository
 
-DB_PATH = Path(__file__).parent.parent / "data" / "movies.duckdb"
+DB_PATH = DATA_FOLDER / "movies.duckdb"
 
 
 class MovieDB(BaseModel):

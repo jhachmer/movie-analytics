@@ -7,11 +7,8 @@ from typing import Any
 import pandas as pd
 
 from movie_analytics import logger
-from movie_analytics.constants import DATA_FOLDER
+from movie_analytics.constants import PROCESSED_DATA_STORAGE, RAW_DATA_STORAGE
 
-DATA_STORAGE: Path = DATA_FOLDER
-PROCESSED_DATA_STORAGE = DATA_STORAGE / "processed"
-RAW_DATA_STORAGE = DATA_STORAGE / "raw"
 DEFAULT_DESTINATION_FILE = PROCESSED_DATA_STORAGE / f"{dt.datetime.now():%Y-%m-%d_%H-%M-%S}.parquet"
 
 

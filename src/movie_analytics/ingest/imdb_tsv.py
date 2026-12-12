@@ -5,7 +5,7 @@ import shutil
 import requests
 
 from movie_analytics import logger
-from movie_analytics.constants import DATA_FOLDER
+from movie_analytics.constants import TSV_STORAGE
 
 IMDB_TSV_BASE_URL = "https://datasets.imdbws.com"
 
@@ -33,7 +33,7 @@ def download_and_extract(url: str, dest: str):
 def run_import():
     for name in IMDB_TSV_FILES:
         logger.info(f"Downloading {name}...")
-        dest_path = DATA_FOLDER / name
+        dest_path = TSV_STORAGE / name
         download_and_extract(f"{IMDB_TSV_BASE_URL}/{name}", str(dest_path))
         logger.info(f"Loaded {name}")
 
