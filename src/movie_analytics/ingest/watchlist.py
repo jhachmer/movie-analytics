@@ -9,7 +9,7 @@ import pandas as pd
 from movie_analytics import logger
 from movie_analytics.constants import PROCESSED_DATA_STORAGE, RAW_DATA_STORAGE
 
-DEFAULT_DESTINATION_FILE = PROCESSED_DATA_STORAGE / f"{dt.datetime.now():%Y-%m-%d_%H-%M-%S}.parquet"
+DEFAULT_DESTINATION_FILE = PROCESSED_DATA_STORAGE / f"{dt.datetime.now():%Y%m%d_%H%M%S}.parquet"
 
 
 def parse_args() -> dict[str, Any]:
@@ -70,12 +70,11 @@ class IngestCommand:
         self.archive_input_and_output(df)
 
     def archive_input_and_output(self, df: pd.DataFrame) -> None:
-        raw_backup_output = RAW_DATA_STORAGE / f"{dt.datetime.now().strftime('%d-%m-%y_%H:%M:%S')}.csv"
+        raw_backup_output = RAW_DATA_STORAGE / f"{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
         raw_backup_output.parent.mkdir(parents=True, exist_ok=True)
         self.dest_path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(self.dest_path, index=False)
         logger.info(f"Wrote {len(df)} movies to '{self.dest_path}'")
-
         self.in_path.copy(raw_backup_output)
         logger.info(f"Saved input to {raw_backup_output}")
 
