@@ -5,6 +5,7 @@
 
 *.csv
 *.tsv
+*.gz
 
 *.egg-info
 __pycache__/
