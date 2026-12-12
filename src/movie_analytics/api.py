@@ -30,7 +30,7 @@ class Rating(APIResponse):
                 raise NotImplementedError
 
 
-class Movie(APIResponse):
+class OMDbMovie(APIResponse):
     title: str
     year: str
     rated: str
@@ -64,7 +64,7 @@ class Movie(APIResponse):
     @staticmethod
     def validate_response(resp: requests.Response):
         try:
-            movie = Movie.model_validate(resp.json())
+            movie = OMDbMovie.model_validate(resp.json())
             logger.info(f"Validated movie: {movie}")
             return movie
         except ValidationError as err:
@@ -91,7 +91,7 @@ class OMDbAPIClient:
     def __exit__(self, exc_type, exc_val, exc_tb):
         pass
 
-    def _send_request(self, params: dict) -> Movie | None:
+    def _send_request(self, params: dict) -> OMDbMovie | None:
         try:
             resp: requests.Response = requests.get(
                 f"{self.BASE_URL}/",
@@ -101,7 +101,7 @@ class OMDbAPIClient:
                 },
             )
             resp.raise_for_status()
-            movie = Movie.validate_response(resp)
+            movie = OMDbMovie.validate_response(resp)
             return movie
         except HTTPError as err:
             logger.error(err)
@@ -114,7 +114,7 @@ class OMDbAPIClient:
     def get_by_imdb_id(
         self,
         imdb_id: str,
-    ) -> Movie | None:
+    ) -> OMDbMovie | None:
         params = {
             "apikey": self.api_key,
             "i": imdb_id,
@@ -125,7 +125,7 @@ class OMDbAPIClient:
         self,
         title: str,
         year: int,
-    ) -> Movie | None:
+    ) -> OMDbMovie | None:
         params = {
             "apikey": self.api_key,
             "t": title,
