@@ -5,7 +5,7 @@ import duckdb
 import pandas as pd
 from pydantic import BaseModel
 
-from movie_analytics.api import Movie
+from movie_analytics.api import OMDbMovie
 from movie_analytics.constants import DATA_FOLDER
 from movie_analytics.database import MovieRepository
 
@@ -142,7 +142,7 @@ class DuckDBRepository(MovieRepository):
         self._merge_into_persistent_watchlist()
         return self.read_movies_without_metadata()
 
-    def add_movie_to_watchlist(self, movie: Movie):
+    def add_movie_to_watchlist(self, movie: OMDbMovie):
         result = self._conn.execute(
             """
             UPDATE watchlist
@@ -158,7 +158,7 @@ class DuckDBRepository(MovieRepository):
         ).fetchone()
         print(result)
 
-    def add_movie_to_db(self, movie: Movie):
+    def add_movie_to_db(self, movie: OMDbMovie):
         insert_query = """
             INSERT INTO movies (
                 imdb_id,
