@@ -1,17 +1,21 @@
 import abc
 
-from movie_analytics.api import Movie
+from movie_analytics.api import OMDbMovie
 
 
 class MovieRepository(abc.ABC):
     @abc.abstractmethod
-    def create_tables(self):
+    def insert_raw_movie(self, movie: OMDbMovie):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def add_movie_to_db(self, movie: Movie):
+    def insert_raw_movies(self, movies: list[OMDbMovie]):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def add_movie_to_watchlist(self, movie: Movie):
+    def insert_movie(self, movie: OMDbMovie):
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def insert_movies(self, movies: list[OMDbMovie]):
         raise NotImplementedError
