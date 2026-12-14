@@ -1,5 +1,7 @@
+CREATE DATABASE movie_analytics;
+
 BEGIN;
-    CREATE DATABASE movie_analytics;
+
     CREATE SCHEMA IF NOT EXISTS raw AUTHORIZATION postgres;
 
     CREATE TABLE IF NOT EXISTS raw.watchlist
@@ -41,6 +43,45 @@ BEGIN;
                     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
                     CHECK (imdb_id ~ '^tt[0-9]{7,}$')
+    );
+
+    CREATE TABLE raw.imdb_titles (
+                    imdb_id TEXT PRIMARY KEY,
+                    title_type TEXT NOT NULL,
+                    primary_title TEXT NOT NULL,
+                    original_title TEXT NOT NULL,
+                    is_adult BOOLEAN NOT NULL,
+                    start_year INTEGER,
+                    end_year INTEGER,
+                    runtime_minutes INTEGER,
+                    genres TEXT
+    );
+
+    CREATE TABLE raw.imdb_title_aliases (
+                    imdb_id TEXT NOT NULL REFERENCES raw.imdb_titles(imdb_id),
+                    ordering INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    region TEXT,
+                    language TEXT,
+                    is_original_title BOOLEAN,
+                    PRIMARY KEY (imdb_id, ordering)
+    );
+
+    CREATE INDEX idx_imdb_titles_lookup
+    ON raw.imdb_titles (
+        LOWER(primary_title),
+        start_year
+    );
+
+    CREATE INDEX idx_imdb_titles_original_lookup
+    ON raw.imdb_titles (
+        LOWER(original_title),
+        start_year
+    );
+
+    CREATE INDEX idx_imdb_aliases_lookup
+    ON raw.imdb_title_aliases (
+        LOWER(title)
     );
 
 COMMIT;
