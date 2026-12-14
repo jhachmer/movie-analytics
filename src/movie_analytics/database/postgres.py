@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import psycopg
 from psycopg.rows import dict_row
 
+from movie_analytics import TSV_STORAGE, logger
 from movie_analytics.api import OMDbMovie
 from movie_analytics.database import MovieRepository
 
@@ -51,13 +54,59 @@ class PostgresRepository(MovieRepository):
             except psycopg.OperationalError:
                 return False
 
-    def insert_raw_movie(self, movie: OMDbMovie): ...
+    def insert_raw_movie(self, movie: OMDbMovie):
+        pass
 
-    def insert_movie(self, movie: OMDbMovie): ...
+    def insert_raw_movies(self, movies: list[OMDbMovie]):
+        pass
 
-    def add_movie_to_watchlist(self, movie: OMDbMovie): ...
+    def insert_movie(self, movie: OMDbMovie):
+        pass
+
+    def insert_movies(self, movies: list[OMDbMovie]):
+        pass
+
+    def import_title_basics(
+        self,
+        file_path: Path,
+    ):
+        copy_sql = """
+            COPY raw.imdb_titles (
+                imdb_id,
+                title_type,
+                primary_title,
+                original_title,
+                is_adult,
+                start_year,
+                end_year,
+                runtime_minutes,
+                genres
+            )
+            FROM STDIN
+            WITH (
+                FORMAT TEXT,
+                DELIMITER E'\\t',
+                NULL '\\N'
+            )
+        """
+
+        # first line in imdb dataset tsv is a header row
+        with open(file_path, "rt") as file:
+            next(file)
+
+            with self.conn.transaction():
+                with self.conn.cursor().copy(copy_sql) as copy:
+                    for i, line in enumerate(file, start=1):
+                        if i % 1000 == 0:
+                            logger.info(f"Inserting row {i}")
+                        copy.write(line)
+                    logger.info("Finished reading file")
+
+                logger.info("COPY finished")
+
+            logger.info("Transaction committed")
 
 
 if __name__ == "__main__":
-    with PostgresRepository(dbname="movie_analytics") as conn:
-        print(conn.ping())
+    with PostgresRepository(dbname="movie_analytics") as pg_repo:
+        pg_repo.import_title_basics(TSV_STORAGE / "title.basics.tsv")
