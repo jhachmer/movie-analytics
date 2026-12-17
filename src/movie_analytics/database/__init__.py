@@ -1,6 +1,6 @@
 import abc
 
-from movie_analytics.api import OMDbMovie
+from movie_analytics.api.omdb import OMDbMovie
 
 
 class MovieRepository(abc.ABC):
