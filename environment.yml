@@ -16,6 +16,9 @@ dependencies:
   - matplotlib
   - duckdb
   - psycopg
+  - sqlalchemy
+  - pyyaml
   - pip
   - pip:
       - -e .
+

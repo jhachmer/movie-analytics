@@ -1,10 +1,10 @@
 from pathlib import Path
 
-import psycopg
-from psycopg.rows import dict_row
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 
 from movie_analytics import TSV_STORAGE, logger
-from movie_analytics.api import OMDbMovie
+from movie_analytics.api.omdb import OMDbMovie
 from movie_analytics.database import MovieRepository
 
 
@@ -17,45 +17,92 @@ class PostgresRepository(MovieRepository):
         username: str = "postgres",
         password: str = "",
     ):
-        self.connection_params = {
-            "dbname": dbname,
-            "host": host,
-            "port": port,
-            "user": username,
-            "password": password,
-            "connect_timeout": 10,
-        }
-        self.conn: psycopg.Connection | None = None
+        self.engine: Engine = create_engine(
+            f"postgresql+psycopg://{username}:{password}@{host}:{port}/{dbname}",
+            connect_args={"connect_timeout": 10},
+        )
 
     def __enter__(self):
-        self.conn = psycopg.connect(
-            **self.connection_params,
-            row_factory=dict_row,
-        )
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if self.conn is not None:
-            self.conn.close()
-            self.conn = None
-
-    def _get_connection(self) -> psycopg.Connection:
-        if self.conn is None or self.conn.closed:
-            raise RuntimeError("Repository is not connected")
-
-        return self.conn
-
-    def ping(self):
-        with self._get_connection() as conn:
-            try:
-                cur = conn.execute("SELECT 1")
-                cur.fetchall()
-                return True
-            except psycopg.OperationalError:
-                return False
+        self.engine.dispose()
 
     def insert_raw_movie(self, movie: OMDbMovie):
-        pass
+        with self.engine.begin() as conn:
+            conn.execute(
+                text("""
+                    INSERT INTO raw.movies (
+                        imdb_id,
+                        title,
+                        year,
+                        rated,
+                        released,
+                        genre,
+                        director,
+                        writer,
+                        actors,
+                        plot,
+                        language,
+                        country,
+                        awards,
+                        poster,
+                        ratings,
+                        metascore,
+                        runtime,
+                        total_seasons,
+                        imdb_rating,
+                        imdb_votes,
+                        media_type,
+                    )
+                    VALUES (
+                        :imdb_id,
+                        :title,
+                        :year,
+                        :rated,
+                        :released,
+                        :genre,
+                        :director,
+                        :writer,
+                        :actors,
+                        :plot,
+                        :language,
+                        :country,
+                        :awards,
+                        :poster,
+                        :ratings,
+                        :metascore,
+                        :runtime,
+                        :total_seasons,
+                        :imdb_rating,
+                        :imdb_votes,
+                        :media_type,
+                    )
+                """),
+                {
+                    "imdb_id": movie.imdb_id,
+                    "title": movie.title,
+                    "year": movie.year,
+                    "rated": movie.rated,
+                    "released": movie.released,
+                    "genre": movie.genre,
+                    "director": movie.director,
+                    "writer": movie.writer,
+                    "actors": movie.actors,
+                    "plot": movie.plot,
+                    "language": movie.language,
+                    "country": movie.country,
+                    "awards": movie.awards,
+                    "poster": movie.poster,
+                    "ratings": movie.ratings,
+                    "metascore": movie.metascore,
+                    "runtime": movie.runtime,
+                    "total_seasons": movie.total_seasons,
+                    "imdb_rating": movie.imdb_rating,
+                    "imdb_votes": movie.imdb_votes,
+                    "media_type": movie.type,
+                },
+            )
 
     def insert_raw_movies(self, movies: list[OMDbMovie]):
         pass
@@ -90,21 +137,20 @@ class PostgresRepository(MovieRepository):
             )
         """
 
-        # first line in imdb dataset tsv is a header row
-        with open(file_path, "rt") as file:
-            next(file)
+        with self.engine.begin() as conn:
+            raw_conn = conn.connection.driver_connection
 
-            with self.conn.transaction():
-                with self.conn.cursor().copy(copy_sql) as copy:
+            with raw_conn.cursor().copy(copy_sql) as copy:
+                with open(file_path, "rt") as file:
+                    next(file)
+
                     for i, line in enumerate(file, start=1):
-                        if i % 1000 == 0:
-                            logger.info(f"Inserting row {i}")
+                        if i % 100_000 == 0:
+                            logger.info("Imported %s rows", i)
+
                         copy.write(line)
-                    logger.info("Finished reading file")
 
-                logger.info("COPY finished")
-
-            logger.info("Transaction committed")
+            logger.info("IMDb import completed")
 
 
 if __name__ == "__main__":
