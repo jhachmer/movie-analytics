@@ -10,6 +10,7 @@ class DatabaseConfig(BaseModel):
     port: int
     user: str
     password: str
+    dbname: str = "movie_analytics"
 
 
 class Config(BaseModel):
@@ -20,3 +21,6 @@ class Config(BaseModel):
         with open(config_path) as f:
             contents = yaml.safe_load(f)
             return cls(**contents)
+
+
+config = Config.from_yaml(Path("config.yaml"))
