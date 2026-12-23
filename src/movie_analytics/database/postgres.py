@@ -3,8 +3,9 @@ from pathlib import Path
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
-from movie_analytics import TSV_STORAGE, logger
+from movie_analytics import logger
 from movie_analytics.api.omdb import OMDbMovie
+from movie_analytics.config import Config
 from movie_analytics.database import MovieRepository
 
 
@@ -27,6 +28,25 @@ class PostgresRepository(MovieRepository):
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.engine.dispose()
+
+    @classmethod
+    def from_config(cls, config: Config):
+        return cls(
+            host=config.database.host,
+            port=config.database.port,
+            username=config.database.user,
+            password=config.database.password,
+            dbname=config.database.dbname,
+        )
+
+    def ping(self):
+        with self.engine.connect() as conn:
+            conn.execute(
+                text("""
+                SELECT 1
+                """)
+            )
+            logger.info("Pinged database")
 
     def insert_raw_movie(self, movie: OMDbMovie):
         with self.engine.begin() as conn:
@@ -140,19 +160,21 @@ class PostgresRepository(MovieRepository):
         with self.engine.begin() as conn:
             raw_conn = conn.connection.driver_connection
 
-            with raw_conn.cursor().copy(copy_sql) as copy:
-                with open(file_path, "rt") as file:
-                    next(file)
+            with raw_conn.cursor().copy(copy_sql) as copy, open(file_path, "rt") as file:
+                next(file)  # skip header row
 
-                    for i, line in enumerate(file, start=1):
-                        if i % 100_000 == 0:
-                            logger.info("Imported %s rows", i)
+                for i, line in enumerate(file, start=1):
+                    if i % 100_000 == 0:
+                        logger.info("Imported %s rows", i)
 
-                        copy.write(line)
+                    copy.write(line)
 
             logger.info("IMDb import completed")
 
-
-if __name__ == "__main__":
-    with PostgresRepository(dbname="movie_analytics") as pg_repo:
-        pg_repo.import_title_basics(TSV_STORAGE / "title.basics.tsv")
+    def clear_tsv_tables(self):
+        with self.engine.begin() as conn:
+            conn.execute(
+                text("""
+                    DELETE FROM raw.imdb_titles
+                """)
+            )
