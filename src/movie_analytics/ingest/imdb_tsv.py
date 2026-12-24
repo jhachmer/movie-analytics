@@ -1,8 +1,8 @@
-import argparse
 import gzip
 import os
 import shutil
 
+import pandas as pd
 import requests
 
 from movie_analytics import logger
@@ -23,12 +23,6 @@ IMDB_TSV_FILES: list[str] = [
 ]
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-u", "--update", action="store_true")
-    return parser.parse_args()
-
-
 def download_and_extract(url: str, dest: str):
     r = requests.get(url, stream=True)
     with open(dest, "wb") as f:
@@ -46,21 +40,33 @@ def download_and_unzip_tsv_files():
         logger.info(f"Loaded {name}")
 
 
-def clear_tsv_tables():
-    with PostgresRepository(dbname="movie_analytics") as db:
-        db.clear_tsv_tables()
+def import_tsv(conn):
+    title_basics = pd.read_csv(
+        TSV_STORAGE / "title.basics.tsv",
+        sep="\t",
+        na_values="\\N",
+        dtype={"startYear": "Int64", "runtimeMinutes": "Int64"},
+    )
+    title_basics = title_basics[title_basics["titleType"] == "movie"]
+    title_basics = title_basics.rename(
+        columns={
+            "startYear": "year",
+            "runtimeMinutes": "runtime_minutes",
+            "primaryTitle": "primary_title",
+            "originalTitle": "original_title",
+        }
+    )
+    title_basics = title_basics.drop(["titleType", "isAdult", "endYear"], axis=1)
+    title_basics = title_basics.astype({"year": int, "runtimeMinutes": int})
 
-
-def copy_to_database():
-    with PostgresRepository(dbname="movie_analytics") as db:
-        logger.info("Copying tsv files to database...")
-        db.import_title_basics(TSV_STORAGE / "title.basics.tsv")
+    logger.info(f"Importing {len(title_basics)} title.basics records to database...")
+    with conn:
+        title_basics.to_sql("imdb_title_basics", conn, schema="raw", if_exists="replace")
+        logger.info(f"Created {len(title_basics)} title.basics records")
+    logger.info("Done.")
 
 
 if __name__ == "__main__":
-    args = parse_args()
-    if args.update:
-        logger.info("Updating TSV tables...")
-        clear_tsv_tables()
-        download_and_unzip_tsv_files()
-    copy_to_database()
+    download_and_unzip_tsv_files()
+    with PostgresRepository(dbname="movie_analytics") as db_conn:
+        import_tsv(db_conn)
