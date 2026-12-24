@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
@@ -132,49 +130,3 @@ class PostgresRepository(MovieRepository):
 
     def insert_movies(self, movies: list[OMDbMovie]):
         pass
-
-    def import_title_basics(
-        self,
-        file_path: Path,
-    ):
-        copy_sql = """
-            COPY raw.imdb_titles (
-                imdb_id,
-                title_type,
-                primary_title,
-                original_title,
-                is_adult,
-                start_year,
-                end_year,
-                runtime_minutes,
-                genres
-            )
-            FROM STDIN
-            WITH (
-                FORMAT TEXT,
-                DELIMITER E'\\t',
-                NULL '\\N'
-            )
-        """
-
-        with self.engine.begin() as conn:
-            raw_conn = conn.connection.driver_connection
-
-            with raw_conn.cursor().copy(copy_sql) as copy, open(file_path, "rt") as file:
-                next(file)  # skip header row
-
-                for i, line in enumerate(file, start=1):
-                    if i % 100_000 == 0:
-                        logger.info("Imported %s rows", i)
-
-                    copy.write(line)
-
-            logger.info("IMDb import completed")
-
-    def clear_tsv_tables(self):
-        with self.engine.begin() as conn:
-            conn.execute(
-                text("""
-                    DELETE FROM raw.imdb_titles
-                """)
-            )
