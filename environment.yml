@@ -11,13 +11,14 @@ dependencies:
   - numpy
   - pandas
   - pandas-stubs
-  - polars
   - pyarrow
   - matplotlib
   - duckdb
   - psycopg
   - sqlalchemy
   - pyyaml
+  - ty
+  - ruff
   - pip
   - pip:
       - -e .
