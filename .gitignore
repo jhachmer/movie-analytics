@@ -6,6 +6,8 @@
 *.csv
 *.tsv
 *.gz
+config.yaml
+config.yml
 
 *.egg-info
 __pycache__/
