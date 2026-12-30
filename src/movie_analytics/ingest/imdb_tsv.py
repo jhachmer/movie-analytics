@@ -78,26 +78,38 @@ def load_raw_title_akas() -> None:
 
 
 def transform_title_basics() -> None:
-    with PostgresRepository(dbname="movie_analytics").engine.connect() as conn:
-        title_basics = pd.read_sql_table("imdb_title_basics", conn, schema="raw")
-    title_basics = (
-        title_basics[title_basics["titleType"] == "movie"]
-        .set_index("tconst")
-        .rename(
-            columns={
-                "startYear": "year",
-                "runtimeMinutes": "runtime_minutes",
-                "primaryTitle": "primary_title",
-                "originalTitle": "original_title",
-            }
-        )
-        .drop(columns=["titleType", "isAdult", "endYear"])
-        .astype({"year": "Int64", "runtime_minutes": "Int64"})
-    )
-
     with PostgresRepository(dbname="movie_analytics").engine.begin() as conn:
-        title_basics.to_sql("title_basics", conn, schema="store", if_exists="replace")
-        logger.info(f"Wrote {len(title_basics)} title_basics records to store")
+        chunks = pd.read_sql_table(
+            "imdb_title_basics",
+            conn,
+            schema="raw",
+            chunksize=200_000,
+        )
+        total = 0
+        for i, chunk in enumerate(chunks):
+            chunk = (
+                chunk[chunk["titleType"] == "movie"]
+                .rename(
+                    columns={
+                        "startYear": "year",
+                        "runtimeMinutes": "runtime_minutes",
+                        "primaryTitle": "primary_title",
+                        "originalTitle": "original_title",
+                    }
+                )
+                .drop(columns=["titleType", "isAdult", "endYear"])
+                .astype({"year": "Int64", "runtime_minutes": "Int64"})
+                .set_index("tconst")
+            )
+            chunk.to_sql(
+                "title_basics",
+                conn,
+                schema="store",
+                if_exists="replace" if i == 0 else "append",
+            )
+            total += len(chunk)
+            logger.info(f"Processed {total} title_basics records")
+        logger.info(f"Wrote {total} title_basics records to store")
 
 
 def transform_title_akas() -> None:
