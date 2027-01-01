@@ -5,7 +5,7 @@ import pandas as pd
 from pydantic import ValidationError
 
 from movie_analytics import logger
-from movie_analytics.api import OMDbAPIClient
+from movie_analytics.api.omdb import OMDbAPIClient
 from movie_analytics.database.duckdb import DuckDBRepository, MovieDB
 
 
